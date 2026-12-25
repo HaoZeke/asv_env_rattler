@@ -4,9 +4,9 @@ use pyo3::prelude::*;
 use std::path::PathBuf;
 
 use rattler::install::Installer;
-use rattler_conda_types::{Channel, ChannelConfig, MatchSpec, ParseStrictness, Platform};
+use rattler_conda_types::{Channel, ChannelConfig, MatchSpec, ParseStrictness, Subdir};
 use rattler_repodata_gateway::Gateway;
-use rattler_solve::{resolvo::Solver, ChannelPriority, RepoDataIter, SolverImpl, SolverTask};
+use rattler_solve::{resolvo::Solver, ChannelPriority, SolverImpl, SolverTask};
 use rattler_virtual_packages::{VirtualPackage, VirtualPackageOverrides};
 use url::Url;
 
@@ -55,7 +55,7 @@ async fn create_prefix_async(
     channels: &[String],
     specs: &[String],
 ) -> Result<(), String> {
-    let platform = Platform::current();
+    let platform = Subdir::current().ok_or("conda has no packages for this platform")?;
     let channel_config = ChannelConfig::default_with_root_dir(
         std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
     );
@@ -82,7 +82,7 @@ async fn create_prefix_async(
     let repodata_list = gateway
         .query(
             channel_list.iter().cloned(),
-            [platform, Platform::NoArch],
+            [platform, Subdir::NoArch],
             match_specs.iter().cloned(),
         )
         .recursive(true)
@@ -96,25 +96,17 @@ async fn create_prefix_async(
         .flat_map(|rd| rd.iter().cloned())
         .collect();
 
-    let virtual_packages = VirtualPackage::detect(&VirtualPackageOverrides::default())
+    let virtual_packages = VirtualPackage::detect(&VirtualPackageOverrides::default(), None)
         .map_err(|e| format!("virtual packages: {e}"))?
         .into_iter()
         .map(Into::into)
         .collect();
 
     let task = SolverTask {
-        available_packages: vec![RepoDataIter(owned_records.iter())],
-        locked_packages: vec![],
-        pinned_packages: vec![],
         virtual_packages,
         specs: match_specs,
-        constraints: vec![],
-        timeout: None,
         channel_priority: ChannelPriority::Strict,
-        exclude_newer: None,
-        strategy: Default::default(),
-        dependency_overrides: vec![],
-        cancellation_token: None,
+        ..SolverTask::from_iter([owned_records.iter()])
     };
 
     let mut solver = Solver;
