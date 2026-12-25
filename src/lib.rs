@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use rattler::install::Installer;
 use rattler_conda_types::{Channel, ChannelConfig, MatchSpec, ParseStrictness, Platform};
 use rattler_repodata_gateway::Gateway;
-use rattler_solve::{ChannelPriority, RepoDataIter, SolverImpl, SolverTask, resolvo::Solver};
+use rattler_solve::{resolvo::Solver, ChannelPriority, RepoDataIter, SolverImpl, SolverTask};
 use rattler_virtual_packages::{VirtualPackage, VirtualPackageOverrides};
 use url::Url;
 
