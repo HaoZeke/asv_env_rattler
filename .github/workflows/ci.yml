@@ -21,6 +21,8 @@ jobs:
         run: cargo check --locked
       - name: Build and test Python package
         run: |
+          python -m venv .venv
+          . .venv/bin/activate
           python -m pip install -U pip maturin pytest
           maturin develop --locked --release
           pytest -q
